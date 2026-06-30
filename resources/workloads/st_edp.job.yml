@@ -1,0 +1,44 @@
+# EDP workflow: ingest/transform job.
+# The classic interactive cluster it references lives in clusters.resources.yml.
+
+resources:
+  # Job using BOTH an ephemeral job cluster and the classic cluster
+  jobs:
+    st_edp_workflow:
+      name: st-edp-workflow
+
+      # Catalog + schema passed to notebooks so they don't hardcode the env.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema_bronze
+          default: ${var.schema_bronze}
+        - name: schema_silver
+          default: ${var.schema_silver}
+        - name: schema_gold
+          default: ${var.schema_gold}
+
+      job_clusters:
+        - job_cluster_key: st_job_cluster        # ephemeral, defined once
+          new_cluster:
+            spark_version: ${var.spark_version}
+            node_type_id: ${var.node_type}
+            autoscale:
+              min_workers: 1
+              max_workers: 3
+            data_security_mode: SINGLE_USER
+
+      tasks:
+        # runs on the ephemeral JOB CLUSTER
+        - task_key: ingest_opr
+          job_cluster_key: st_job_cluster
+          notebook_task:
+            notebook_path: ../../src/ingest_opr.py
+
+        # runs on the CLASSIC all-purpose cluster created above
+        - task_key: transform_opr
+          existing_cluster_id: ${resources.clusters.st_interactive.id}
+          depends_on:
+            - task_key: ingest_opr
+          notebook_task:
+            notebook_path: ../../src/transform_opr.py

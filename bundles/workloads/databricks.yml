@@ -1,0 +1,55 @@
+# Workload bundle: clusters, jobs, and notebooks.
+#
+# Uses `mode: development` for dev (resources prefixed with [dev <user>],
+# schedules paused) and `mode: production` for prod. Schemas / SQL warehouse
+# live in the separate ../shared bundle.
+bundle:
+  name: sound-transit-edp
+
+include:
+  - ../../resources/workloads/*.yml
+
+sync:
+  paths:
+    - ../../src
+    - ../../resources/workloads
+
+variables:
+  node_type:
+    default: Standard_DS3_v2          # Azure VM type
+  spark_version:
+    default: 15.4.x-scala2.12         # DBR 15.4 LTS
+  catalog:
+    description: The catalog the notebooks read/write
+  schema_bronze:
+    description: Bronze (raw ingest) schema name
+  schema_silver:
+    description: Silver (conformed) schema name
+  schema_gold:
+    description: Gold (curated/serving) schema name
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-7405611176505007.7.azuredatabricks.net
+    variables:
+      catalog: sound_transit_dev
+      schema_bronze: st_edp_bronze
+      schema_silver: st_edp_silver
+      schema_gold: st_edp_gold
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-7405616852753670.10.azuredatabricks.net
+      root_path: /Workspace/Users/clint.whetten@databricks.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: sound_transit_prod
+      schema_bronze: st_edp_bronze
+      schema_silver: st_edp_silver
+      schema_gold: st_edp_gold
+    permissions:
+      - user_name: clint.whetten@databricks.com
+        level: CAN_MANAGE

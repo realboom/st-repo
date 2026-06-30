@@ -1,0 +1,37 @@
+# Shared Unity Catalog schemas (medallion layers) and SQL warehouse.
+# The catalog must already exist (see ${var.catalog}); this bundle creates
+# only the schemas inside it, so no external location / storage credential
+# is required.
+
+resources:
+  schemas:
+    bronze:
+      name: ${var.schema_bronze}
+      catalog_name: ${var.catalog}
+      grants:
+        - principal: clint.whetten@databricks.com
+          privileges:
+            - ALL_PRIVILEGES
+    silver:
+      name: ${var.schema_silver}
+      catalog_name: ${var.catalog}
+      grants:
+        - principal: clint.whetten@databricks.com
+          privileges:
+            - ALL_PRIVILEGES
+    gold:
+      name: ${var.schema_gold}
+      catalog_name: ${var.catalog}
+      grants:
+        - principal: clint.whetten@databricks.com
+          privileges:
+            - ALL_PRIVILEGES
+
+  sql_warehouses:
+    st_sql_wh:
+      name: st-edp-xsmall
+      cluster_size: X-Small
+      warehouse_type: PRO
+      auto_stop_mins: 10
+      max_num_clusters: 1
+      enable_serverless_compute: true

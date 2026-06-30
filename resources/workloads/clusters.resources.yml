@@ -1,0 +1,15 @@
+# Classic all-purpose (interactive) cluster for the EDP workloads.
+
+resources:
+  clusters:
+    st_interactive:
+      cluster_name: st-edp-interactive
+      spark_version: ${var.spark_version}
+      node_type_id: ${var.node_type}
+      autoscale:
+        min_workers: 1
+        max_workers: 4
+      autotermination_minutes: 30
+      data_security_mode: SINGLE_USER
+      custom_tags:
+        Project: EDP
