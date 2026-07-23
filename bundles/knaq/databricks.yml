@@ -22,6 +22,12 @@ variables:
     default: raw_api_volume
   pipeline_development:
     description: DLT development mode (true in dev, false in prod)
+  spark_version:
+    description: DBR version for the ingestion job cluster
+    default: 15.4.x-scala2.12
+  job_failure_email_notifications:
+    description: Emails to notify on job failure / duration warning (empty in sandbox)
+    default: []
 
 targets:
   dev:

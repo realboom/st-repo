@@ -1,0 +1,100 @@
+# KNAQ ingestion job. Adapted from Dan's KNAQ_API_Equipment.yml.
+#
+# Orchestrates: equipment ingest + usage ingest (date loop) -> update watermark ->
+# trigger the dlt_knaq pipeline. Daily at 05:00:22 PT.
+#
+# Adaptation notes vs. Dan's original (restore these for the real EDP workspace):
+#   - notebook/python paths: Dan used ${var.code_root}/pipelines/KNAQ/... ; this repo
+#     keeps source at ../../knaq/... (bundle syncs it into the workspace).
+#   - Removed DataEngineering group grant (group absent in FEVM sandbox).
+#   - Swapped the EDP compute policy for a plain autoscaling cluster (policy id not in
+#     the sandbox). Dan's policy_id + apply_policy_default_values are the prod values.
+#   - Email notifications var kept but defaults to empty in the sandbox.
+resources:
+  jobs:
+    KNAQ_API_Equipment:
+      name: KNAQ_API_Equipment
+
+      email_notifications:
+        on_failure: ${var.job_failure_email_notifications}
+        on_duration_warning_threshold_exceeded: ${var.job_failure_email_notifications}
+      timeout_seconds: 1800
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 1200
+      schedule:
+        quartz_cron_expression: 22 0 5 * * ?
+        timezone_id: America/Los_Angeles
+        pause_status: UNPAUSED
+
+      job_clusters:
+        - job_cluster_key: knaq_backfill_cluster
+          new_cluster:
+            spark_version: ${var.spark_version}
+            node_type_id: Standard_D4ds_v5
+            data_security_mode: SINGLE_USER
+            autoscale:
+              min_workers: 1
+              max_workers: 2
+            spark_conf:
+              "spark.databricks.driverEnv.PYTHONPATH": ${workspace.file_path}/files
+              "spark.executorEnv.PYTHONPATH": ${workspace.file_path}/files
+
+      parameters:
+        - name: start_date
+          default: ""
+        - name: end_date
+          default: ""
+
+      tasks:
+        - task_key: run_KNAQ_Equipment_API_Ingestion
+          job_cluster_key: knaq_backfill_cluster
+          notebook_task:
+            notebook_path: ../../knaq/ingestion/KNAQ_Equipment_API_Ingestion.ipynb
+            base_parameters:
+              catalog: ${var.catalog}
+              raw_schema: raw_knaq
+              volume: ${var.raw_api_volume}
+              subdir_knaq_equipment: knaq_equipment
+              env: ${bundle.target}
+
+        - task_key: run_KNAQ_Equipment_Usage_API_Ingestion
+          job_cluster_key: knaq_backfill_cluster
+          notebook_task:
+            notebook_path: ../../knaq/ingestion/KNAQ_Equipment_Usage_Ingestion_DateLoop.ipynb
+            base_parameters:
+              catalog: ${var.catalog}
+              raw_schema: raw_knaq
+              volume: ${var.raw_api_volume}
+              subdir_knaq_equipment_usage: knaq_equipment_usage
+              env: ${bundle.target}
+              run_start_date_override: "{{job.parameters.start_date}}"
+              run_end_date_override: "{{job.parameters.end_date}}"
+
+        - task_key: update_watermark
+          job_cluster_key: knaq_backfill_cluster
+          depends_on:
+            - task_key: run_KNAQ_Equipment_Usage_API_Ingestion
+          spark_python_task:
+            python_file: ../../knaq/ingestion/KNAQ_update_watermark.py
+            parameters:
+              - "--end_date"
+              - "{{job.parameters.end_date}}"
+              - "--catalog"
+              - "${var.catalog}"
+              - "--raw_schema"
+              - "raw_knaq"
+
+        - task_key: run_KNAQ_API_Ingestion
+          depends_on:
+            - task_key: run_KNAQ_Equipment_API_Ingestion
+            - task_key: update_watermark
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.pipeline_dlt_knaq.id}
+            full_refresh: false
+
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
