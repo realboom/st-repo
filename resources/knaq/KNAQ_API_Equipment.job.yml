@@ -24,10 +24,12 @@ resources:
           - metric: RUN_DURATION_SECONDS
             op: GREATER_THAN
             value: 1200
+      # Schedule kept for reference but PAUSED — run the job manually (Run now / bundle run).
+      # Flip to UNPAUSED to resume the daily 05:00 PT cadence.
       schedule:
         quartz_cron_expression: 22 0 5 * * ?
         timezone_id: America/Los_Angeles
-        pause_status: UNPAUSED
+        pause_status: PAUSED
 
       job_clusters:
         - job_cluster_key: knaq_backfill_cluster
