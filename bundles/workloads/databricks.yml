@@ -21,35 +21,35 @@ variables:
     default: 15.4.x-scala2.12         # DBR 15.4 LTS
   catalog:
     description: The catalog the notebooks read/write
-  schema_bronze:
-    description: Bronze (raw ingest) schema name
-  schema_silver:
-    description: Silver (conformed) schema name
-  schema_gold:
-    description: Gold (curated/serving) schema name
+  schema_raw:
+    description: Raw (bronze) ingest schema name
+  schema_standardized:
+    description: Standardized (silver) conformed schema name
+  schema_curated:
+    description: Curated (gold) serving schema name
 
 targets:
   dev:
     mode: development
     default: true
     workspace:
-      host: https://adb-7405611176505007.7.azuredatabricks.net
+      host: https://adb-7405614137945927.7.azuredatabricks.net
     variables:
       catalog: sound_transit_dev
-      schema_bronze: st_edp_bronze
-      schema_silver: st_edp_silver
-      schema_gold: st_edp_gold
+      schema_raw: raw
+      schema_standardized: standardized
+      schema_curated: curated
 
   prod:
     mode: production
     workspace:
-      host: https://adb-7405616852753670.10.azuredatabricks.net
+      host: https://adb-7405614124862978.18.azuredatabricks.net
       root_path: /Workspace/Users/clint.whetten@databricks.com/.bundle/${bundle.name}/${bundle.target}
     variables:
       catalog: sound_transit_prod
-      schema_bronze: st_edp_bronze
-      schema_silver: st_edp_silver
-      schema_gold: st_edp_gold
+      schema_raw: raw
+      schema_standardized: standardized
+      schema_curated: curated
     permissions:
       - user_name: clint.whetten@databricks.com
         level: CAN_MANAGE
