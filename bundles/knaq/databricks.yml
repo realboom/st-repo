@@ -1,0 +1,46 @@
+# KNAQ bundle: the KNAQ Lakeflow Declarative Pipeline (DLT) and its ingestion assets.
+#
+# Separate from the shared (schemas/warehouse) and workloads (tables/migrations) bundles.
+# KNAQ owns its own schemas (raw_knaq / standardized_knaq / curated_knaq), created by the
+# pipeline itself on first run. Source lives in ../../knaq; pipeline def in ../../resources/knaq.
+bundle:
+  name: sound-transit-knaq
+
+include:
+  - ../../resources/knaq/*.yml
+
+sync:
+  paths:
+    - ../../knaq
+    - ../../resources/knaq
+
+variables:
+  catalog:
+    description: Unity Catalog the KNAQ pipeline publishes into
+  raw_api_volume:
+    description: UC volume under raw_knaq holding landed API NDJSON
+    default: raw_api_volume
+  pipeline_development:
+    description: DLT development mode (true in dev, false in prod)
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-7405614137945927.7.azuredatabricks.net
+    variables:
+      catalog: sound_transit_dev
+      pipeline_development: true
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-7405614124862978.18.azuredatabricks.net
+      root_path: /Workspace/Users/clint.whetten@databricks.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: sound_transit_prod
+      pipeline_development: false
+    permissions:
+      - user_name: clint.whetten@databricks.com
+        level: CAN_MANAGE
