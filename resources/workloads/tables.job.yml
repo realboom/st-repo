@@ -1,0 +1,44 @@
+# Table deployment job: create baseline tables, then apply schema migrations.
+#
+# Two sequential tasks:
+#   1. create_tables  — runs every CREATE TABLE IF NOT EXISTS under ddl/  (idempotent)
+#   2. migrate_tables — applies versioned ALTERs under migrations/ exactly once (ledger)
+#
+# Deploy order across bundles (see README / Appendix I):
+#   shared (schemas) -> workloads: run this job.  Tables need their schemas to exist.
+#
+# Runs on SERVERLESS compute: notebook tasks with no cluster spec use serverless.
+# The runner notebooks read the deployed .sql files by ABSOLUTE path via the
+# bundle_root parameter (${workspace.file_path}) — required for serverless, which
+# does not support relative-CWD file guessing reliably.
+# (To run on the classic cluster instead, add
+#  `existing_cluster_id: ${resources.clusters.st_interactive.id}` to each task.)
+resources:
+  jobs:
+    st_edp_tables:
+      name: st-edp-tables
+
+      # Catalog + schema names passed to the runner notebooks — no hardcoded env.
+      # bundle_root is the absolute path to the deployed bundle files.
+      parameters:
+        - name: bundle_root
+          default: ${workspace.file_path}
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema_raw
+          default: ${var.schema_raw}
+        - name: schema_standardized
+          default: ${var.schema_standardized}
+        - name: schema_curated
+          default: ${var.schema_curated}
+
+      tasks:
+        - task_key: create_tables
+          notebook_task:
+            notebook_path: ../../src/create_tables.py
+
+        - task_key: migrate_tables
+          depends_on:
+            - task_key: create_tables
+          notebook_task:
+            notebook_path: ../../src/migrate_tables.py

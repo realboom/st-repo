@@ -5,22 +5,22 @@
 
 resources:
   schemas:
-    bronze:
-      name: ${var.schema_bronze}
+    raw:
+      name: ${var.schema_raw}
       catalog_name: ${var.catalog}
       grants:
         - principal: clint.whetten@databricks.com
           privileges:
             - ALL_PRIVILEGES
-    silver:
-      name: ${var.schema_silver}
+    standardized:
+      name: ${var.schema_standardized}
       catalog_name: ${var.catalog}
       grants:
         - principal: clint.whetten@databricks.com
           privileges:
             - ALL_PRIVILEGES
-    gold:
-      name: ${var.schema_gold}
+    curated:
+      name: ${var.schema_curated}
       catalog_name: ${var.catalog}
       grants:
         - principal: clint.whetten@databricks.com

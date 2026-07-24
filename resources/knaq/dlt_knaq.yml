@@ -1,0 +1,32 @@
+# KNAQ Lakeflow Declarative Pipeline (DLT). Adapted from Dan's dlt_knaq.yml.
+#
+# Adaptation notes vs. Dan's original (kept documented for the real EDP workspace):
+#   - Source path: Dan used ${var.code_root}/pipelines/KNAQ/transformations; this repo
+#     keeps KNAQ source at ../../knaq, so libraries glob points there.
+#   - Removed the DataEngineering group grant + de_job_pipeline_permission_level var
+#     (that group doesn't exist in the FEVM sandbox). Restore for Sound Transit prod.
+#   - Kept: target/catalog, serverless+photon, the uc_* configuration keys, and tags.
+resources:
+  pipelines:
+    pipeline_dlt_knaq:
+      name: dlt_knaq
+      libraries:
+        - glob:
+            include: ../../knaq/transformations/**
+
+      target: raw_knaq                 # default target schema (UC pipelines require one)
+      photon: true
+      catalog: ${var.catalog}
+      serverless: true
+      development: ${var.pipeline_development}
+
+      configuration:
+        uc_catalog: ${var.catalog}
+        uc_schema: raw_knaq
+        uc_volume: ${var.raw_api_volume}
+        subdir_knaq_equipment: knaq_equipment
+        subdir_knaq_equipment_usage: knaq_equipment_usage
+
+      tags:
+        env: ${bundle.target}
+        owner: ${workspace.current_user.userName}

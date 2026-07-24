@@ -11,12 +11,12 @@ resources:
       parameters:
         - name: catalog
           default: ${var.catalog}
-        - name: schema_bronze
-          default: ${var.schema_bronze}
-        - name: schema_silver
-          default: ${var.schema_silver}
-        - name: schema_gold
-          default: ${var.schema_gold}
+        - name: schema_raw
+          default: ${var.schema_raw}
+        - name: schema_standardized
+          default: ${var.schema_standardized}
+        - name: schema_curated
+          default: ${var.schema_curated}
 
       job_clusters:
         - job_cluster_key: st_job_cluster        # ephemeral, defined once
